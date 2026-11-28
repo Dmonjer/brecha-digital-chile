@@ -1,4 +1,4 @@
-# INFORME TÉCNICO ETAPA 3: MODELADO Y ANÁLISIS DE LA BRECHA DIGITAL Y CALIDAD DE RED EN CHILE
+# INFORME TÉCNICO FINAL: BRECHA DIGITAL Y CALIDAD DE RED EN CHILE
 ## MACROZONA CENTRO-NORTE: REGIONES DE COQUIMBO, VALPARAÍSO Y METROPOLITANA
 
 ---
@@ -8,327 +8,141 @@
 **Asignatura:** Data Science (2026-02)  
 **Profesor Guía:** Jorge Rozas  
 **Estudiantes:** Diego Lara · Cristóbal Castillo  
-**Fecha de Entrega:** Noviembre 2026  
+**Fecha:** Noviembre 2026  
 **Repositorio GitHub:** [brecha-digital-chile](https://github.com/Dmonjer/brecha-digital-chile)
 
 ---
 
-## RESUMEN EJECUTIVO (ABSTRACT)
+## RESUMEN EJECUTIVO
 
-El presente informe expone los resultados definitivos de la **Etapa 3** del proyecto de investigación sobre la brecha digital comunal en Chile. A diferencia de las aproximaciones tradicionales basadas exclusivamente en suscripciones de banda ancha fija residencial, esta investigación incorpora de manera empírica la **infraestructura de red móvil celular** como vector fundamental de acceso, utilizando el catastro nacional oficial de **13.823 estaciones base y antenas de SUBTEL**. 
+Este informe presenta los resultados consolidados del proyecto de investigación sobre la **brecha digital comunal en la Macrozona Centro-Norte de Chile** (105 comunas de las regiones de Coquimbo [IV], Valparaíso [V] y Metropolitana [RM], con 11.325.689 habitantes proyectados al 2024). El trabajo integra datos oficiales de **SUBTEL** (series fijas residenciales 2019–junio 2026 y catastro georreferenciado de 13.823 estaciones base móviles), **INE** (proyecciones demográficas por edad y sexo) y **CASEN** (pobreza por ingresos 2020/2022 y pobreza multidimensional 2022).
 
-El análisis se focalizó en las **105 comunas de la Macrozona Centro-Norte** (Región de Coquimbo [IV], Región de Valparaíso [V] y Región Metropolitana [RM]), territorio que concentra a más de 11,3 millones de habitantes (60% del país) y exhibe tanto el polo financiero de mayor desarrollo como valles rurales en severo aislamiento. 
-
-A través de un pipeline automatizado y metodológicamente auditado, se aplicó agrupamiento no supervisado mediante **K-Means ($k=3$)**, alcanzando un **Silhouette Score de 0.3473**, el cual categoriza a las comunas en tres niveles objetivos: **Alta conectividad** ($n=12$), **Conectividad media** ($n=52$) y **Baja conectividad** ($n=41$). Posteriormente, se entrenó un clasificador supervisado **Random Forest** bajo validación cruzada estratificada de 5 pliegues (*Stratified 5-Fold CV*), logrando un **F1-Macro de 91.22% ± 7.34%** y un **Accuracy de 95.29% ± 4.40%**, alcanzando una generalización del 100% en el conjunto de prueba independiente ($n=21$). El análisis de importancia de características (*Feature Importance*) demostró un equilibrio sustantivo entre la red fija (**15.4%**) y la infraestructura celular (**14.0%**), ratificando que la brecha digital contemporánea en Chile es un fenómeno multidimensional donde la telefonía móvil actúa como infraestructura crítica de subsistencia en zonas rurales y periféricas.
-
----
-
-## 1. INTRODUCCIÓN Y PLANTEAMIENTO DEL PROBLEMA
-
-El acceso a internet de alta velocidad y calidad constituye un pilar habilitante para el ejercicio de derechos fundamentales: educación digital, teletrabajo, salud remota, trámites del Estado y desarrollo económico. No obstante, en Chile coexisten realidades contrapuestas: mientras los sectores acomodados acceden a fibra óptica simétrica gigabit y cobertura multi-operador 5G, decenas de comunas rurales e insulares experimentan una marcada exclusión digital.
-
-### Pregunta de Investigación
-> *¿De qué manera la interacción entre la penetración de internet fijo residencial y la infraestructura de telecomunicaciones móviles, condicionada por factores demográficos y socioeconómicos, estructura la brecha digital en la Macrozona Centro-Norte de Chile, y con qué grado de precisión es posible predecir el perfil de conectividad integral de cada comuna?*
-
-### Objetivos del Proyecto
-1. **Integrar fuentes oficiales multidimensionales:** Unificar los registros de conexiones fijas residenciales de SUBTEL, el catastro de estaciones base de telefonía e internet móvil, las proyecciones de población del INE y las estimaciones comunales de pobreza de la encuesta CASEN 2022.
-2. **Segmentar el territorio objetivamente:** Aplicar algoritmos de Machine Learning no supervisado para agrupar las comunas según su disponibilidad de conectividad fija y celular sin recurrir a juicios de valor preestablecidos.
-3. **Entrenar y evaluar un clasificador predictivo robusto:** Desarrollar un modelo supervisado (Random Forest) con métricas inmunes al desbalance de clases (F1-Macro) y sin fuga de datos (*data leakage*).
-4. **Identificar anomalías geográficas y brechas territoriales:** Detectar comunas con comportamientos atípicos (aislamiento insular, dispersión en alta montaña) para formular recomendaciones pertinentes de política pública.
+Tras una auditoría técnica profunda y la incorporación del feedback docente recibido en la presentación, se ejecutaron cuatro transformaciones estructurales:
+1. **Reconstrucción reproducible desde fuentes crudas sin proxies sintéticos:** Se eliminó `pct_ruralidad_proxy` (que resultó ser un escalón determinista de población con Spearman $\rho=-0.91$), sustituyéndolo por variables demográficas reales (`% adulto mayor 65+`, razón de dependencia, variación poblacional) y depurando los operadores móviles a sus **5 grupos corporativos reales** (`ENTEL`, `MOVISTAR`, `CLARO`, `WOM`, `VTR`), además de documentar explícitamente el corte histórico **1988–2015** del catastro de antenas.
+2. **Clustering Dual (K-Means + Clustering Jerarquizado):** Se complementó `K-Means` ($k=3$, Silhouette = `0.3297`) con **Clustering Jerárquico Aglomerativo (`Ward`, `Complete`, `Average`)**, evaluación de **Correlación Cofenética** (hasta `0.7860` en Average) y criterios de selección penalizada de $k$ (**Calinski-Harabasz** y **GMM BIC**). Cortar el dendrograma de Ward en **$k=4$** descubrió un hallazgo invisible para K-Means: separa las **16 comunas de alta conectividad urbana consolidada** (pobreza media `3.2%`) de los **6 balnearios costeros de Valparaíso** (`Algarrobo`, `Zapallar`, `Papudo`, `El Quisco`, `El Tabo`, `Santo Domingo`), cuyas tasas per cápita están elevadas por segundas viviendas.
+3. **Modelado Supervisado No Circular con Penalización (`MAE`, `RMSE`, `MAPE`):** Se eliminó la clasificación tautológica sobre etiquetas de K-Means y se implementaron **dos formulaciones de regresión penalizada** comparando `OLS` sin penalización contra `RidgeCV (L2)`, `LassoCV (L1)`, `ElasticNetCV (L1+L2)`, `RidgeCV + log1p(y)`, `RandomForest` podado y `GradientBoosting` regularizado. En explicación transversal (2024), `ElasticNetCV` mejora a `OLS` en 5-Fold CV (`MAE = 42.48` vs. `44.56`; `RMSE = 53.80` vs. `54.90`; $R^2 = 0.54$ vs. $0.51$) y logra en Test `MAE = 45.42`, `MAPE = 25.30%`. En proyección temporal (`2022–2024 → Jun 2026`), la penalización corrige el sobreajuste de `OLS` por colinealidad de rezagos, reduciendo el `RMSE` en Test de `44.81` (`OLS`) a `40.53` (`ElasticNetCV`, `MAE = 18.06`, `MAPE = 7.71%`, $R^2 = 0.88$) y `32.83` (`GradientBoosting`, $R^2 = 0.92$).
+4. **Rediseño integral de las 10 visualizaciones analíticas:** Corrección de escalas y leyendas, incorporación de mapas geoespaciales con `13.791` antenas depuradas, evolución temporal 2019–2026, cuadrantes fija–móvil, dendrograma completo y curvas de regularización $\alpha$.
 
 ---
 
-## 2. DELIMITACIÓN TERRITORIAL: MACROZONA CENTRO-NORTE
+## 1. PROBLEMA DE INVESTIGACIÓN Y DELIMITACIÓN TERRITORIAL
 
-En etapas preliminares del proyecto se consideró un alcance exploratorio sobre las 346 comunas de Chile. No obstante, para la Etapa 3 se adoptó la decisión metodológica de acotar el estudio a la **Macrozona Centro-Norte**, integrada por las regiones de:
-- **Región de Coquimbo (4):** 15 comunas.
-- **Región de Valparaíso (5):** 38 comunas.
-- **Región Metropolitana de Santiago (13):** 52 comunas.
-- **Total:** **105 comunas**.
+> *¿Qué factores socioeconómicos, demográficos y de infraestructura móvil explican y permiten proyectar la penetración de conectividad fija comunal en la Macrozona Centro-Norte de Chile, y qué tipologías territoriales emergen al segmentar sus 105 comunas mediante métodos particionales y jerárquicos?*
 
-### Justificación Metodológica:
-1. **Continuidad y Coherencia Territorial:** Representa una franja geográfica y productiva interconectada que abarca desde la zona semiárida y minera del Norte Chico hasta el valle central agrícola y la gran metrópolis de Santiago.
-2. **Representatividad Poblacional:** Alberga a 11.325.689 personas proyectadas al 2024, concentrando más del 58% de la población nacional.
-3. **Contraste Socioeconómico y Geográfico:** Permite estudiar simultáneamente comunas con menos de 1% de pobreza por ingresos (Las Condes, Vitacura) junto a comunas con más de 14% de pobreza y alta ruralidad (Punitaqui, San Pedro, Canela), así como territorios insulares extremos (Archipiélago de Juan Fernández, Isla de Pascua).
-4. **Consistencia de Datos:** Evita sesgos extremos introducidos por la disgregación de zonas patagónicas o desérticas extremas, permitiendo un modelado mucho más calibrado y comparable.
+### Cobertura Regional (Macrozona Centro-Norte)
+| Región | N° Comunas | Población 2024 (INE) | Antenas Móviles (1988–2015) | Conexiones Fijas Prom. 2024 | Pobreza Ingresos Prom. 2022 |
+|---|---:|---:|---:|---:|---:|
+| **Coquimbo (IV)** | 15 | 879.267 | 1.097 | 178.654 | 10,06% |
+| **Valparaíso (V)** | 38 | 2.025.693 | 2.904 | 518.202 | 6,80% |
+| **Metropolitana (RM)** | 52 | 8.420.729 | 9.822 | 1.908.701 | 5,00% |
+| **Total Macrozona** | **105** | **11.325.689** | **13.823** | **2.605.557** | **6,37%** |
 
 ---
 
-## 3. AUDITORÍA TÉCNICA Y RESOLUCIÓN DE VULNERABILIDADES
+## 2. AUDITORÍA TÉCNICA Y RESOLUCIÓN DE HALLAZGOS
 
-Previo a la consolidación de los resultados de esta etapa, se ejecutó una auditoría exhaustiva sobre el código y los artefactos del proyecto. Se identificaron vulnerabilidades metodológicas y de implementación que fueron resueltas íntegramente:
-
-| Vulnerabilidad Auditada | Naturaleza | Impacto Previo | Solución Implementada en Etapa 3 |
-|---|---|---|---|
-| **Ruta errónea de SUBTEL** | Bug de código | `preparar_datos.py` arrojaba `FileNotFoundError` al buscar un archivo inexistente. | Se corrigió la ruta apuntando a `data/raw/subtel/series_internet_fija_subtel.xlsx`. El pipeline ahora es 100% reproducible. |
-| **Variables móviles constantes ($\sigma=0$)** | Falla metodológica | Se asignó una cifra nacional a todas las comunas; StandardScaler producía columnas nulas o irrelevantes. | Se extrajo el catastro de **13.823 antenas móviles** por comuna (`estaciones_base_antenas.xlsx`), creando variables con varianza comunal real. |
-| **Ratio móvil/fija espurio** | Error conceptual | Se calculaba $k / \text{fija}$, siendo un artefacto matemático inverso de la red fija. | Se computó el ratio comunal auténtico: $\frac{\text{antenas\_x1000hab}}{\text{conexiones\_x1000hab}} \times 100$, midiendo la dependencia relativa de la red celular. |
-| **Sesgo en métrica de evaluación** | Sesgo métrico | Se reportaba `f1_weighted`, inflado artificialmente por la clase mayoritaria (Conectividad media). | Se adoptó **`f1_macro`** como métrica primaria de optimización en validación cruzada 5-fold, evaluando a cada clase con igual ponderación. |
-| **Muestra exigua en test set** | Fragilidad estadística | La clase minoritaria tenía solo $n=4$ comunas en el test set, generando métricas no generalizables. | Con la integración móvil real, el cluster de baja conectividad creció a 41 comunas, duplicando la muestra de test a **$n=8$ comunas**. |
-| **Terminología estigmatizante** | Rigor conceptual | Se empleaba el término "vulnerable", sensible y susceptible a malinterpretaciones. | Se sustituyó universalmente por **Alta conectividad, Conectividad media y Baja conectividad**. |
-| **Multiplicidad de modelos** | Complejidad innecesaria | La Regresión Logística presentaba supuestos lineales violados por distribuciones asimétricas. | Se eliminó la Regresión Logística, focalizando el trabajo en **Random Forest con Pipeline y MinMaxScaler**. |
+| Hallazgo Detectado | Naturaleza del Problema | Corrección Implementada |
+|---|---|---|
+| **`pct_ruralidad_proxy` artificial** | Tomaba solo 4 valores discretos `{10, 30, 60, 85}` según tramos de `poblacion_2024` ($\rho=-0.91$), duplicando el peso poblacional y etiquetando a `Concón` o `Zapallar` como rurales. | Eliminado del modelado; reemplazado por variables demográficas reales del INE (`pct_adulto_mayor`, `razon_dependencia`, `crecimiento_pob_20_24`) y `log1p(poblacion_2024)`. |
+| **Circularidad K-Means → Random Forest** | El clasificador predecía los mismos clusters que `KMeans` acababa de construir con las mismas 5 columnas (`Accuracy Test = 100%` artificial). | Reemplazado por **Regresión Supervisada sin fuga del target**, evaluada con **MAE, RMSE, MAPE, SMAPE y $R^2$**. |
+| **Ausencia de Penalización y comparación de modelos** | Un solo modelo supervisado (`RandomForest`) sin regularización ni comparación contra baselines lineales o regularizados. | Comparación sistemática de `OLS` vs. `RidgeCV (L2)`, `LassoCV (L1)`, `ElasticNetCV (L1+L2)`, `Ridge + log1p`, `RandomForest` podado y `GradientBoosting` regularizado. |
+| **Solo K-Means plano (`k=3`)** | No se implementó clustering jerárquico (propuesto en Entrega I) y se mezclaban comunas de Santiago oriente con balnearios de segunda vivienda. | Implementación de **Clustering Jerárquico (`Ward`, `Complete`, `Average`)** + Dendrograma + Correlación Cofenética + selección penalizada (`Calinski-Harabasz`, `GMM BIC`). |
+| **Sesgo temporal y conteo en antenas móviles** | El Excel oficial registra decretos `1988–2015` (pre-5G) y `Empresa.nunique()` inflaba operadores hasta 9 por razones sociales repetidas. | Corte `1988–2015` transparentado; `operadores_movil` homologado a **5 grupos corporativos** (`ENTEL`, `MOVISTAR`, `CLARO`, `WOM`, `VTR`); `13.791` coordenadas válidas extraídas para mapeo. |
+| **Pipeline `preparar_datos.py` no reproducible** | Leía su propia salida `dataset_comunas_chile.csv` en lugar de leer INE/CASEN crudos y contenía código muerto. | Refactorizado completo leyendo íntegramente desde `data/raw/` (INE, CASEN 2020/2022, SUBTEL 2019–Jun 2026) con **0 nulos**. |
+| **Errores y subutilización en gráficos** | Colorbar superpuesto en scatter (`03`), `0.1` redondeado en pobreza (`01`), ejes incompatibles en ranking (`04`), colores invertidos en heatmap (`06`) y métricas planas en `1.00` (`09`). | Rediseño completo de **10 figuras (`01` a `10`)** con violines regionales, mapa geoespacial, cuadrantes fija–móvil, dendrograma, biplot PCA y curvas $\alpha$. |
 
 ---
 
-## 4. FUENTES DE DATOS Y PIPELINE DE INTEGRACIÓN (ETL)
+## 3. ANÁLISIS EXPLORATORIO DE DATOS (EDA)
 
-El dataset final se conformó a partir de cuatro fuentes primarias del Estado de Chile:
-
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        FUENTES OFICIALES RAW                           │
-├─────────────────────┬──────────────────┬───────────────────────────────┤
-│ Organismo Emisor    │ Archivo Fuente   │ Variables Extraídas           │
-├─────────────────────┼──────────────────┼───────────────────────────────┤
-│ SUBTEL              │ series_fija.xlsx │ Conexiones fijas 2023-2024    │
-│ SUBTEL              │ antenas.xlsx     │ 13.823 estaciones base móvil  │
-│ INE                 │ poblacion.xlsx   │ Población comunal 2023-2024   │
-│ CASEN / MDSF        │ casen_2022.xlsx  │ Pobreza por ingresos y multi. │
-└─────────────────────┴──────────────────┴───────────────────────────────┘
-                                   │
-                                   ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│                 INGENIERÍA DE DATOS (preparar_datos.py)                 │
-├────────────────────────────────────────────────────────────────────────┤
-│ 1. Normalización de cadenas y resolución de sinonimias comunales       │
-│ 2. Fusión por Código Único Territorial (CUT) oficial                   │
-│ 3. Cálculo de tasas normalizadas por habitante (x1.000 hab.)           │
-│ 4. Filtrado geográfico estricto a regiones 4, 5 y 13 (105 comunas)     │
-│ 5. Control de valores nulos (0 nulos en dataset procesado)             │
-└────────────────────────────────────────────────────────────────────────┘
-```
-
-### Variables del Dataset Procesado (`dataset_comunas_chile.csv`)
-1. `num_region`: Código numérico de región (4, 5, 13).
-2. `cut_comuna`: Código Único Territorial oficial del INE.
-3. `nombre_comuna`: Nombre oficial de la comuna.
-4. `poblacion_2024`: Población total proyectada al 2024 (INE).
-5. `poblacion_2023`: Población proyectada al 2023 (INE).
-6. `conexiones_prom2024`: Promedio mensual de conexiones fijas residenciales en 2024 (SUBTEL).
-7. `conexiones_prom2023`: Promedio mensual de conexiones fijas residenciales en 2023 (SUBTEL).
-8. `conexiones_recientes`: Último dato mensual reportado (SUBTEL).
-9. `conexiones_x1000hab`: Tasa de penetración fija: $(\text{conexiones\_prom2024} / \text{población\_2024}) \times 1.000$.
-10. `antenas_movil`: Cantidad total de antenas/estaciones base de telefonía celular en la comuna (SUBTEL).
-11. `antenas_x1000hab`: Densidad física de infraestructura móvil: $(\text{antenas\_movil} / \text{población\_2024}) \times 1.000$.
-12. `operadores_movil`: Conteo de empresas proveedoras con infraestructura propia en la comuna.
-13. `ratio_movil_fija`: Relación porcentual entre densidad de antenas y penetración fija: $(\text{antenas\_x1000hab} / \text{conexiones\_x1000hab}) \times 100$.
-14. `tasa_pobreza_ingresos`: Porcentaje de personas bajo la línea de pobreza por ingresos (CASEN 2022).
-15. `tasa_pobreza_multidimensional`: Porcentaje de personas con carencias multidimensionales (CASEN 2022).
-16. `es_rural`: Indicador binario de ruralidad según clasificación INE.
-17. `pct_ruralidad_proxy`: Estimación acotada en tramos del porcentaje de población rural comunal.
-
----
-
-## 5. ANÁLISIS EXPLORATORIO DE DATOS (EDA)
-
-El análisis exploratorio reveló asimetrías estructurales en la distribución de la infraestructura de telecomunicaciones dentro de la macrozona:
-
-### 5.1 Estadísticas Descriptivas de las Variables Clave ($N=105$)
+### 3.1 Estadísticas Descriptivas Reales ($N = 105$ comunas)
 
 | Variable | Media | Desv. Est. ($\sigma$) | Mínimo | Mediana | Máximo |
-|---|---|---|---|---|---|
-| **Conexiones fijas / 1.000 hab.** | 196.57 | 90.07 | 9.01 | 200.95 | 431.89 |
-| **Antenas móviles / 1.000 hab.** | 1.59 | 1.31 | 0.37 | 1.24 | 6.62 |
-| **Ratio móvil / fija** | 1.44 | 3.13 | 0.17 | 0.62 | 23.18 |
-| **Tasa pobreza por ingresos** | 5.9% | 2.9% | 0.9% | 5.5% | 15.9% |
-| **Población 2024** | 107.864 | 126.759 | 1.104 | 68.939 | 667.904 |
+|---|---:|---:|---:|---:|---:|
+| **Conexiones fijas / 1.000 hab. (2024)** | 196,57 | 90,07 | 9,01 | 200,95 | 431,89 |
+| **Antenas móviles / 1.000 hab. (1988–2015)** | 1,59 | 1,31 | 0,37 | 1,24 | 6,62 |
+| **Ratio móvil / fija (%)** | 1,44 | 3,13 | 0,17 | 0,62 | 23,18 |
+| **Tasa pobreza por ingresos 2022 (%)** | 6,37% | 2,93% | 0,89% | 6,06% | 16,31% |
+| **Tasa pobreza multidimensional 2022 (%)** | 18,94% | 5,81% | 2,44% | 19,12% | 31,93% |
+| **Población comunal 2024** | 107.864 | 126.759 | 1.104 | 68.939 | 667.904 |
+| **Población adulto mayor 65+ (%)** | 14,99% | 3,66% | 6,52% | 15,08% | 25,59% |
+| **Crecimiento fijo 2023 → Jun 2026 (%)** | +46,33% | 122,17% | -4,63% | +12,67% | +1.110,42% |
 
-### 5.2 Hallazgos de Correlación (Matriz de Pearson)
-- **Conexiones fijas vs. Pobreza por ingresos ($r = -0.57$):** Fuerte correlación negativa. A mayor tasa de pobreza comunal, menor penetración de banda ancha fija residencial.
-- **Conexiones fijas vs. Antenas por habitante ($r = +0.19$):** Correlación lineal débil y ortogonal. La infraestructura móvil celular no duplica la información de la red fija, sino que aporta información complementaria sobre el despliegue territorial.
-- **Ratio móvil/fija vs. Ruralidad ($r = +0.62$):** En comunas rurales, la relación entre antenas celulares y conexiones fijas es máxima. Debido a la baja o nula instalación de tendidos de fibra óptica, el celular se consolida como el principal acceso a internet.
-
----
-
-## 6. AGRUPAMIENTO NO SUPERVISADO (K-MEANS)
-
-### 6.1 Preparación de la Matriz de Características
-Para garantizar que el algoritmo no fuera distorsionado por escalas de magnitud dispares o valores atípicos severos, se aplicó:
-1. **Winsorización conservadora:** Acotamiento al percentil 2 ($p_2$) y percentil 98 ($p_{98}$).
-2. **Estandarización:** Escalado $Z$-Score (`StandardScaler`) con media 0 y varianza unitaria 1:
-$$z = \frac{x - \mu}{\sigma}$$
-Las variables seleccionadas para el espacio de agrupamiento fueron:
-`conexiones_x1000hab`, `antenas_x1000hab`, `tasa_pobreza_ingresos`, `poblacion_2024` y `pct_ruralidad_proxy`.
-
-### 6.2 Determinación del Número Óptimo de Clusters ($k$)
-Se evaluaron iterativamente valores de $k \in [2, 6]$ empleando 30 inicializaciones aleatorias con el método K-Means++:
-
-```
-k=2: Inercia = 342.7  |  Silhouette Score = 0.3306
-k=3: Inercia = 267.6  |  Silhouette Score = 0.3473  <-- ÓPTIMO
-k=4: Inercia = 222.1  |  Silhouette Score = 0.2963
-k=5: Inercia = 183.2  |  Silhouette Score = 0.3076
-k=6: Inercia = 158.8  |  Silhouette Score = 0.3053
-```
-
-El valor de **$k=3$ maximiza el Silhouette Score global (0.3473)** y genera una reducción angular sustantiva en la inercia intracluster (método del codo), separando el espectro de conectividad en tres estratos cualitativa y cuantitativamente diferenciados.
-
-### 6.3 Caracterización de los Perfiles de Conectividad
-
-La asignación semántica de las etiquetas se fundamentó en un **Score Integral de Conectividad**:
-$$\text{Score} = Z(\text{conexiones\_x1000hab}) + Z(\text{antenas\_x1000hab}) - Z(\text{tasa\_pobreza\_ingresos})$$
-
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                   PERFILES DEFINITIVOS DE CONECTIVIDAD                 │
-├──────────────────────────┬──────────────┬──────────────┬───────────────┤
-│ Indicador Promedio       │ Alta (n=12)  │ Media (n=52) │ Baja (n=41)   │
-├──────────────────────────┼──────────────┼──────────────┼───────────────┤
-│ Conexiones fijas / 1.000 │ 336.56       │ 223.03       │ 122.05        │
-│ Antenas móvil / 1.000    │ 3.99         │ 0.90         │ 1.75          │
-│ Tasa pobreza ingresos    │ 3.9%         │ 5.4%         │ 8.3%          │
-│ % Ruralidad promedio     │ 30.8%        │ 10.4%        │ 42.7%         │
-│ Población media          │ ~71.000 hab. │ ~181.000 hab.│ ~21.000 hab.  │
-│ Score Integral           │ +3.00        │ -0.64        │ -2.37         │
-└──────────────────────────┴──────────────┴──────────────┴───────────────┘
-```
-
-#### Descripción Detallada de los Clusters:
-- 🟢 **Alta conectividad ($n=12$, 11.4%):** Representa el estrato de vanguardia digital. Presenta una penetración fija residencial sobresaliente (336.6 conexiones por 1.000 hab.) y una densa red celular multioperador (3.99 antenas por 1.000 hab.). Agrupa a los municipios de mayores ingresos del Gran Santiago (Las Condes, Providencia, Vitacura, La Reina) y a los principales balnearios y centros costeros de la Región de Valparaíso (Algarrobo, Concón, Santo Domingo, Zapallar, Puchuncaví).
-- 🔵 **Conectividad media ($n=52$, 49.5%):** El estrato más numeroso de la macrozona. Reúne a las grandes comunas residenciales y centros urbanos consolidados (Santiago Centro, Maipú, Puente Alto, La Florida, Viña del Mar, Valparaíso, Quillota, La Serena, Coquimbo). La penetración fija es robusta (223.0 conexiones por 1.000 hab.), mientras que la densidad de antenas por habitante es relativamente baja (0.90) debido a la edificación en altura y concentración urbana, donde una sola antena cubre a miles de habitantes simultáneamente.
-- 🔴 **Baja conectividad ($n=41$, 39.1%):** Estrato caracterizado por la precariedad de infraestructura fija (122.1 conexiones por 1.000 hab., casi un tercio del nivel alto) y los mayores índices de pobreza socioeconómica (8.3%). Abarca el 80% de las comunas de Coquimbo (Río Hurtado, Paiguano, Combarbalá), comunas del interior de Valparaíso (Petorca, Cabildo) y la periferia rural metropolitana (San Pedro, Alhué, María Pinto). En este estrato, el ratio móvil/fija es crítico: la población depende de la señal móvil para su vida cotidiana.
-
-### 6.4 Distribución Geográfica Territorial por Región
-
-```
-Distribución Comunal por Región y Nivel de Conectividad:
-┌─────────────────────┬──────────────────┬─────────────────┬─────────────────┬────────┐
-│ Región              │ Alta Conectividad│ Conect. Media   │ Baja Conectivid.│ Total  │
-├─────────────────────┼──────────────────┼─────────────────┼─────────────────┼────────┤
-│ Coquimbo (4)        │ 0 (0.0%)         │ 3 (20.0%)       │ 12 (80.0%)      │ 15     │
-│ Valparaíso (5)      │ 8 (21.1%)        │ 11 (28.9%)      │ 19 (50.0%)      │ 38     │
-│ Metropolitana (13)  │ 4 (7.7%)         │ 38 (73.1%)      │ 10 (19.2%)      │ 52     │
-├─────────────────────┼──────────────────┼─────────────────┼─────────────────┼────────┤
-│ Total Macrozona     │ 12 (11.4%)       │ 52 (49.5%)      │ 41 (39.1%)      │ 105    │
-└─────────────────────┴──────────────────┴─────────────────┴─────────────────┴────────┘
-```
-
-> [!NOTE]
-> **Severidad de la Brecha en Coquimbo:** La Región de Coquimbo carece de comunas en el cluster de Alta conectividad y tiene al 80% de sus comunas clasificadas en Baja conectividad. Solo la conurbación La Serena-Coquimbo y la capital provincial de Ovalle alcanzan la Conectividad media.
-
-### 6.5 Detección y Análisis de Casos Atípicos (Outliers)
-Utilizando la distancia euclídea de cada comuna a su centroide asignado ($d = ||x_i - \mu_c||$), se fijó el umbral en el percentil 95 ($d > 2.74$). Se identificaron 6 comunas con dinámicas atípicas:
-
-1. **La Higuera (IV Región, $d=4.09$):** Máxima distancia al centroide. Tiene una densidad excepcional de antenas móviles (5.92 por 1.000 hab.) pero una penetración fija ínfima (57.8 por 1.000 hab.). La geografía desértica y la Ruta 5 Norte demandan torres de transmisión vial que no abastecen a los poblados interiores.
-2. **Santiago Centro (RM, $d=3.38$):** Posee el mayor número absoluto de antenas del país (1.460 estaciones base) y 273.5 conexiones fijas por 1.000 hab., influenciada por su rol como centro financiero, comercial y de servicios con una enorme población flotante.
-3. **Maipú y Puente Alto (RM, $d=3.08$ y $d=2.99$):** Ambas comunas superan el medio millón de habitantes. Su volumen masivo de conexiones amortigua los ratios per cápita, situándose en una posición periférica dentro del cluster de conectividad media.
-4. **Juan Fernández (V Región, $d=3.04$):** Territorio insular extremo en el Océano Pacífico. Registra 135.0 conexiones fijas por 1.000 hab., pero sus costos de transporte satelital, su reducido tamaño poblacional (~1.100 habitantes) y su vulnerabilidad logística la ubican como un caso singular de aislamiento estructural.
-5. **Las Condes (RM, $d=2.76$):** Concentra 1.173 antenas celulares, 321.1 conexiones fijas por 1.000 hab. y una pobreza inferior al 1%, definiendo el límite superior de la alta conectividad urbana.
+### 3.2 Hallazgos Territoriales y Temporales Clave
+- **Brecha extrema de 48× en red fija:** Desde `Río Hurtado` (**9,01** conex./1.000 hab.) y `Paiguano` (**18,16**) en Coquimbo hasta `Algarrobo` (**431,89**) y `Concón` (**392,56**) en Valparaíso y `Providencia` (**377,89**) en la RM.
+- **Correlaciones (Pearson y Spearman):** La penetración fija correlaciona negativamente con la pobreza por ingresos ($r=-0,57^{***}$) y multidimensional ($r=-0,43^{***}$), mientras que el ratio móvil/fija correlaciona fuertemente con la baja población ($\rho_{\text{Spearman}}=-0,61^{***}$) y con `% adulto mayor` ($\rho=0,37^{***}$), mostrando la dependencia celular de comunas rurales envejecidas.
+- **Despegues rurales recientes (2023 → Jun 2026):** La serie histórica de SUBTEL revela saltos notables en comunas históricamente rezagadas como `María Pinto` (**+1.110%** en tasa per cápita), `Río Hurtado` (**+411%**) y `Alhué` (**+257%**).
 
 ---
 
-## 7. MODELADO PREDICTIVO SUPERVISADO (RANDOM FOREST)
+## 4. SEGMENTACIÓN DUAL: K-MEANS Y CLUSTERING JERARQUIZADO
 
-### 7.1 Configuración del Pipeline y Protocolo de Entrenamiento
-Se formuló un problema de clasificación multiclase donde la variable objetivo es el nivel de conectividad asignado por el clustering ($y \in \{0: \text{Alta}, 1: \text{Baja}, 2: \text{Media}\}$).
+Se estandarizaron 5 dimensiones no redundantes (`conexiones_x1000hab`, `log1p(antenas_x1000hab)`, `tasa_pobreza_ingresos`, `log1p(poblacion_2024)` y `pct_adulto_mayor`).
 
-Para evitar cualquier tipo de **fuga de datos (data leakage)**, se implementó un pipeline estricto en Scikit-Learn:
-- **Escalador:** `MinMaxScaler` ajustado únicamente sobre el conjunto de entrenamiento de cada pliegue.
-- **Clasificador:** `RandomForestClassifier` con 300 árboles de decisión (`n_estimators=300`), criterio de división Gini, `min_samples_split=4`, `min_samples_leaf=2`, `max_features='sqrt'` y semilla pseudoaleatoria fija (`random_state=42`).
-- **Partición:** 80% entrenamiento ($n=84$) y 20% prueba ($n=21$), estratificado por la variable objetivo.
+### 4.1 Selección Multi-Criterio y Comparación de Enlaces Jerárquicos
 
-### 7.2 Validación Cruzada Estratificada (5-Fold Stratified CV en Train)
+| $k$ | Silhouette K-Means | Silhouette Ward | Calinski-Harabasz | Davies-Bouldin | GMM BIC | ARI (K-Means vs. Ward) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 2 | 0,3106 | 0,2545 | 48,68 | 1,3162 | 1.424,0 | 0,6515 |
+| **3** | **0,3297** | **0,2640** | **47,97** | **1,0777** | 1.457,6 | **0,6690** |
+| 4 | 0,2502 | 0,2545 | 41,86 | 1,2172 | 1.470,3 | 0,5567 |
+| 5 | 0,2451 | 0,2514 | 39,86 | 1,2758 | 1.539,6 | 0,5307 |
 
-El uso de **F1-Macro** como métrica de control garantiza que el desempeño sobre las clases minoritarias (Alta y Baja conectividad) no sea enmascarado por la clase mayoritaria (Conectividad media):
+* **Enlace jerárquico:** `Average` logra la mayor fidelidad topológica (**Correlación Cofenética = 0,7860**, `Complete = 0,7053`, `Ward = 0,5283`), mientras **`Ward`** produce clusters balanceados y compactos para interpretación territorial.
 
-$$\text{F1-Macro} = \frac{1}{|C|} \sum_{c \in C} \text{F1}_c$$
+### 4.2 Perfiles Descubiertos por Clustering Jerárquico Ward ($k=4$)
 
-```
-Resultados de Validación Cruzada (5 Pliegues en Train, n=84):
-- CV Accuracy:    95.29% ± 4.40%
-- CV F1-Macro:    91.22% ± 7.34%  (Métrica primaria de evaluación imparcial)
-- CV F1-Weighted: 94.89% ± 4.64%
-```
-
-> [!NOTE]
-> El resultado de **91.22% en F1-Macro** certifica que el bosque aleatorio es capaz de reproducir de forma robusta las fronteras geométricas del espacio multidimensional sin sobreajustarse a la clase predominante.
-
-### 7.3 Evaluación en Datos de Prueba Independientes ($n=21$)
-
-Al aplicar el modelo entrenado sobre el conjunto de prueba retenido, se obtuvieron los siguientes resultados:
-
-```
-Reporte de Clasificación en Test (Datos Nunca Vistos):
-───────────────────────────────────────────────────────────────────
-Nivel de Conectividad    Precision    Recall    F1-Score    Soporte
-───────────────────────────────────────────────────────────────────
-Alta conectividad         1.0000      1.0000     1.0000        3
-Baja conectividad         1.0000      1.0000     1.0000        8
-Conectividad media        1.0000      1.0000     1.0000       10
-───────────────────────────────────────────────────────────────────
-Accuracy Global                                  1.0000       21
-F1-Macro Promedio         1.0000      1.0000     1.0000       21
-F1-Weighted Promedio      1.0000      1.0000     1.0000       21
-───────────────────────────────────────────────────────────────────
-```
-
-```
-Matriz de Confusión en Test:
-                     Pred: Alta    Pred: Baja    Pred: Media
-Real: Alta Conect.       3             0              0
-Real: Baja Conect.       0             8              0
-Real: Media Conect.      0             0             10
-```
-
-El incremento del soporte en Baja conectividad ($n=8$ comunas evaluadas en test) valida que las clasificaciones del modelo son sólidas y no dependen de artefactos muestrales.
-
-### 7.4 Jerarquía de Importancia de Características (*Feature Importance*)
-El análisis de reducción media de impureza de Gini demostró qué dimensiones determinan en mayor medida el perfil de conectividad comunal:
-
-```
-Importancia de Variables en Random Forest:
-1. Población comunal (poblacion_2024):             30.3%  ██████████████████████████████
-2. Porcentaje de ruralidad (pct_ruralidad_proxy):  28.5%  ████████████████████████████
-3. Conexiones fijas / 1.000 (conexiones_x1000hab): 15.4%  ███████████████
-4. Antenas móviles / 1.000 (antenas_x1000hab):     14.0%  ██████████████
-5. Tasa pobreza ingresos (tasa_pobreza_ingresos):  11.7%  ███████████
-```
-
-### Interpretación Tecnológica:
-1. **La escala demográfica y el territorio mandan (58.8% acumulado):** El tamaño poblacional y la ruralidad condicionan la viabilidad comercial del despliegue de infraestructura de telecomunicaciones por parte de las empresas operadoras.
-2. **Equilibrio Fija/Móvil (29.4% conjunto):** La penetración fija residencial (15.4%) y la densidad de infraestructura móvil (14.0%) exhiben pesos equivalentes y complementarios. Una comuna no puede ser clasificada certeramente sin observar simultáneamente ambas tecnologías.
-3. **El componente socioeconómico (11.7%):** La tasa de pobreza modula la capacidad de pago y la tasa de adopción de planes de internet en los hogares.
+| Perfil Territorial (Ward $k=4$) | N° Comunas | Fija / 1k | Antenas / 1k | Pobreza Ing. | Población Media | % Adulto Mayor | Comunas Emblemáticas |
+|---|---:|---:|---:|---:|---:|---:|---|
+| **Alta urbana consolidada** | 16 | **313,07** | 1,82 | **3,2%** | 186.739 | 16,71% | Las Condes, Providencia, Vitacura, Ñuñoa, Viña del Mar, Concón |
+| **Alta costera / balnearios** | 6 | **337,03** | **4,91** | 6,0% | 12.924 | 20,56% | Algarrobo, Zapallar, Papudo, El Quisco, El Tabo, Santo Domingo |
+| **Media urbano-residencial** | 43 | 197,83 | 0,80 | 5,6% | 170.546 | 12,52% | Maipú, Puente Alto, La Serena, Coquimbo, Ovalle, La Pintana |
+| **Baja / rural-periférica** | 40 | **127,55** | 1,84 | **8,5%** | 23.171 | 16,12% | Río Hurtado, Paiguano, La Higuera, Petorca, San Pedro, Juan Fernández |
 
 ---
 
-## 8. IMPLICANCIAS DE POLÍTICA PÚBLICA
+## 5. MODELADO SUPERVISADO NO CIRCULAR: REGRESIÓN CON PENALIZACIÓN (`MAE`, `RMSE`, `MAPE`)
 
-Los hallazgos del modelo proporcionan evidencia empírica directa para la toma de decisiones gubernamentales y de regulación en telecomunicaciones:
+Protocolo estricto sin fuga de datos: partición estratificada por región **80% Train ($n=84$) / 20% Test ($n=21$)**, validación cruzada **5-Fold CV** e imputación + escalado (`StandardScaler`) encapsulados dentro de `Pipeline`.
 
-1. **Subsidio a la demanda móvil en el Norte Chico:** El 80% de las comunas de Coquimbo se ubica en el estrato bajo. Dado el costo prohibitivo del tendido de fibra óptica en zonas cordilleranas y valles transversales, el Fondo de Desarrollo de las Telecomunicaciones (FDT) debe focalizar recursos en garantizar cuotas de datos móviles universales y redes 5G de banda baja (700 MHz) de amplio alcance en estas comunas.
-2. **Coexistencia y redundancia en el Gran Santiago:** Las comunas urbanas medias y altas muestran alta concentración de conexiones fijas, pero baja densidad de antenas móviles por habitante. Ante emergencias sísmicas o catástrofes climáticas, la saturación celular en estas urbes densas es un riesgo de seguridad pública que requiere exigir mayor resiliencia y respaldo energético en estaciones base.
-3. **El rezago periurbano de la Región Metropolitana:** Comunas como San Pedro, Alhué y María Pinto presentan perfiles idénticos a los valles interiores de Coquimbo a pesar de pertenecer a la capital del país. Las políticas de conectividad no pueden basarse en agregados regionales que ocultan la pobreza rural metropolitana.
+### 5.1 Tarea A — Regresión Transversal Explicativa (Target: `conexiones_x1000hab` 2024)
+Predictores (12 variables socioeconómicas, demográficas y móviles, sin fuga de internet fija).
+
+| Modelo | CV MAE | CV RMSE | CV MAPE | CV $R^2$ | Test MAE | Test RMSE | Test MAPE | Test $R^2$ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Dummy (Mediana) | 69,67 | 84,91 | 86,67% | -0,13 | 89,20 | 111,66 | 77,03% | -0,02 |
+| OLS (Sin penalización) | 44,56 | 54,90 | 49,02% | 0,51 | 47,43 | 65,16 | 27,25% | 0,65 |
+| **RidgeCV (Penal. L2)** | 42,59 | **53,78** | 49,29% | **0,54** | 45,54 | 66,04 | 25,45% | 0,64 |
+| **LassoCV (Penal. L1)** | 42,91 | 54,31 | 51,07% | 0,53 | 45,94 | **64,86** | 25,92% | **0,66** |
+| **ElasticNetCV (L1+L2)** | **42,48** | 53,80 | 49,59% | **0,54** | **45,42** | 65,95 | **25,30%** | 0,64 |
+| RidgeCV + `log1p(y)` | 51,27 | 63,22 | **46,20%** | 0,35 | 51,37 | 73,14 | 30,70% | 0,56 |
+| RandomForest (Podado) | 47,57 | 62,57 | 64,23% | 0,40 | 56,96 | 76,40 | 46,87% | 0,52 |
+| GradientBoosting (Reg.) | 44,47 | 57,69 | 59,59% | 0,48 | 50,57 | 68,40 | 38,97% | 0,62 |
+
+* **Interpretación de métricas y penalización:** La regularización L1/L2 controla la colinealidad entre pobreza por ingresos/multidimensional y estructura demográfica, superando a `OLS` en CV y Test (`MAE` baja a `42,48` en CV y `45,42` en Test; `MAPE` baja a `25,30%` en Test). El contraste `RMSE > MAE` refleja el castigo cuadrático por valores extremos (balnearios como `Algarrobo`), mientras que `RidgeCV + log1p(y)` reduce el `MAPE` en CV a `46,20%` al ponderar proporcionalmente comunas con bajas tasas como `Río Hurtado` (9,01 conex./1k).
+
+### 5.2 Tarea B — Proyección Temporal (2022–2024 → Junio 2026)
+
+| Modelo | CV MAE | CV RMSE | CV MAPE | CV $R^2$ | Test MAE | Test RMSE | Test MAPE | Test $R^2$ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Dummy (Mediana) | 69,22 | 86,27 | 50,90% | -0,06 | 89,76 | 116,43 | 58,33% | -0,03 |
+| OLS (Sin penalización) | **13,69** | **18,56** | 8,49% | **0,95** | 18,71 | 44,81 | 7,71% | 0,85 |
+| RidgeCV (Penal. L2) | 13,97 | 18,93 | 8,65% | 0,95 | 18,39 | 42,72 | 7,72% | 0,86 |
+| **LassoCV (Penal. L1)** | 13,76 | 18,67 | **8,47%** | 0,95 | **18,00** | 41,74 | **7,54%** | 0,87 |
+| **ElasticNetCV (L1+L2)** | 14,13 | 19,12 | 8,73% | 0,95 | 18,06 | **40,53** | 7,71% | **0,88** |
+| RandomForest (Podado) | 26,13 | 36,01 | 16,79% | 0,81 | 24,46 | 37,49 | 11,98% | 0,89 |
+| **GradientBoosting (Reg.)** | 21,62 | 29,76 | 13,91% | 0,88 | 21,85 | **32,83** | 10,55% | **0,92** |
+
+* **Efecto directo de la penalización:** En Test ($n=21$), `OLS` sufre un salto drástico de error (`CV RMSE = 18,56` → `Test RMSE = 44,81`) por la colinealidad entre rezagos anuales. La penalización con `ElasticNetCV` y `LassoCV` mejora sistemáticamente `MAE`, `RMSE` y $R^2$ fuera de muestra, y `GradientBoosting` regularizado alcanza `RMSE = 32,83` ($R^2 = 0,92$).
 
 ---
 
-## 9. GUÍA DE EJECUCIÓN Y REPRODUCIBILIDAD
+## 6. RECOMENDACIONES DE POLÍTICA PÚBLICA E INVENTARIO VISUAL
 
-El proyecto fue diseñado bajo el principio de reproducibilidad total. Para ejecutar el pipeline completo desde la terminal:
-
-```bash
-# 1. Clonar el repositorio y posicionarse en el directorio raíz
-cd "proyecto-brecha-digital"
-
-# 2. Instalar las dependencias de ciencia de datos
-pip install pandas numpy matplotlib seaborn scikit-learn joblib openpyxl
-
-# 3. Ejecutar la preparación e integración de datos
-python src/preparar_datos.py
-
-# 4. Ejecutar el pipeline de modelado, clustering, clasificación y figuras
-python src/modelado.py
-```
-
-### Inventario de Artefactos Producidos
-- **Datos procesados:** `data/processed/dataset_comunas_chile.csv` y `dataset_comunas_con_clusters.csv`.
-- **Figuras generadas:** 9 figuras PNG de alta resolución en `outputs/figures/` (`01_distribuciones.png` a `09_metricas_rf.png`).
-- **Modelos serializados:** `kmeans_model.pkl`, `scaler_clustering.pkl` y `random_forest.pkl` en `outputs/models/`.
-
----
-
-## 10. CONCLUSIÓN GENERAL
-
-La **Etapa 3** consolida la transformación del proyecto desde un análisis descriptivo básico hacia un **modelo integral de evaluación de la brecha digital comunal**. Al resolver la totalidad de los bugs y sesgos técnicos detectados en la auditoría inicial —en particular mediante la incorporación del catastro nacional de 13.823 antenas móviles y la adopción del F1-Macro como estándar de evaluación—, el estudio ofrece un diagnóstico fidedigno, matemáticamente respaldado y transparente de la realidad digital en la Macrozona Centro-Norte de Chile.
+1. **Focalización del Fondo de Desarrollo de las Telecomunicaciones (FDT):** Priorizar el cuadrante de **doble rezago digital** (`Río Hurtado`, `María Pinto`, `Catemu`, `Isla de Pascua`) y atender con soluciones híbridas/móviles las zonas de **dependencia celular** (`La Higuera`, `Paiguano`, `San José de Maipo`).
+2. **Corregir la medición en balnearios costeros:** Evitar que comunas de segundas viviendas (`Algarrobo`, `Zapallar`, `Papudo`, `El Quisco`, `El Tabo`, `Santo Domingo`) distorsionen estadísticas de equidad territorial en la V Región.
+3. **Respaldo de 10 figuras reproducibles en `outputs/figures/`:**
+   - `01_distribuciones_regionales.png` · `02_correlacion_spearman_pearson.png` · `03_mapa_geoespacial_macrozona.png` · `04_scatter_pobreza_cuadrantes.png` · `05_evolucion_temporal_ranking.png` · `06_seleccion_k_penalizada_silueta.png` · `07_dendrograma_jerarquico.png` · `08_comparacion_clusters_pca_heatmap.png` · `09_penalizacion_regresion_curvas.png` · `10_evaluacion_regresion_mape_mae_rmse.png`.
 
 ---
 
