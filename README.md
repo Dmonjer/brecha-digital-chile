@@ -90,7 +90,12 @@ python src/modelado.py
 
 # 4. (Opcional) Regenerar y ejecutar de cero el notebook oficial
 python src/build_notebook.py
+
+# 5. Ejecutar la demo interactiva local (Feria de Proyectos)
+streamlit run app.py
 ```
+
+Para detalles de instalación rápida, arquitectura y pruebas de la interfaz, ver [README_DEMO.md](README_DEMO.md).
 
 ---
 
